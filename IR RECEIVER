@@ -1,0 +1,55 @@
+
+#include <IRremote.hpp>
+
+#define IR_RECEIVE_PIN 11
+#define LED_PIN 13
+
+int pressCount = 0;
+bool ledState = LOW;
+
+unsigned long lastPressTime = 0;
+
+void setup() {
+  Serial.begin(9600);
+
+  IrReceiver.begin(IR_RECEIVE_PIN);
+
+  pinMode(LED_PIN, OUTPUT);
+  digitalWrite(LED_PIN, LOW);
+}
+
+void loop() {
+
+  if (IrReceiver.decode()) {
+
+    // Check EXIT button command
+    if (IrReceiver.decodedIRData.command == 0x45) {
+
+      unsigned long currentTime = millis();
+
+      // Avoid counting repeated signals from holding the button
+      if (currentTime - lastPressTime > 300) {
+
+        pressCount++;
+
+        Serial.print("EXIT pressed: ");
+        Serial.println(pressCount);
+
+        if (pressCount == 2) {
+
+          ledState = !ledState;
+
+          digitalWrite(LED_PIN, ledState);
+
+          pressCount = 0;
+
+          Serial.println("LED state changed");
+        }
+
+        lastPressTime = currentTime;
+      }
+    }
+
+    IrReceiver.resume();
+  }
+}
